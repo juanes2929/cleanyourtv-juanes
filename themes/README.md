@@ -148,6 +148,11 @@ A new key needs one there in the same pull request.
 | `date_below_clock` | bool | The date (with the Shamsi and lunar lines) on its own line under the clock instead of beside it, for a top bar whose pills leave the date too little room (`false` by default) |
 | `locale` | string | The language the launcher shows itself in, as a language tag (`"vi"`, `"pt-BR"`, `"ar-EG-u-nu-latn"` for Arabic with Western digits), instead of the TV's: for firmware with no menu entry for a language the launcher speaks (a China-market Xiaomi offers Chinese and English only). Empty by default, which follows the TV |
 | `greeting_name` | string | A name after the greeting, e.g. `"Mr. Trịnh"` for GOOD MORNING, MR. TRỊNH; empty for the greeting alone |
+| `custom_greeting` | string | `config.xml` only, not read from a theme: replaces the time-of-day greeting with your own words; empty keeps the original |
+| `speak_greeting` | bool | `config.xml` only, not read from a theme: plays `res/raw/greeting.mp3` when the TV is switched on |
+| `power_on_intro` | bool | `config.xml` only, not read from a theme: shows the wallpaper with the greeting at power-on, then Home |
+| `phone_messages` | bool | `config.xml` only, not read from a theme: serves a page on port 8765 of the home network that sends messages, photos and drawings to the screen; no password |
+| `header_text_shadow` | bool | `config.xml` only, not read from a theme: a soft dark edge on the greeting, clock, date and app name, for wallpapers at full brightness |
 | `show_greeting` | bool | The greeting above the clock (`true` by default); `false` hides it |
 | `header_white` | bool | The date and the line between the clock and the date in the clock's full white instead of dimmed (`false` by default) |
 | `module_cards` | bool | Look for module cards and ask about them (`true`); `false` turns the feature off |

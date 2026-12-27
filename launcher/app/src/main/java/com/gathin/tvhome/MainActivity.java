@@ -558,6 +558,13 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         greeting = findViewById(R.id.greeting);
         clockBlock = findViewById(R.id.leftBlock);
         clockRefresh = new ClockRefresh(clockBlock);
+        if (getResources().getBoolean(R.bool.header_text_shadow)) {
+            // Over a wallpaper that is neither dimmed nor shaded: the words carry their own soft edge.
+            greeting.setTextColor(0xF2FFFFFF);
+            for (int id : new int[] {R.id.greeting, R.id.clock, R.id.ampm, R.id.date, R.id.heroName}) {
+                ((TextView) findViewById(id)).setShadowLayer(7 * density, 0, density, 0xB3000000);
+            }
+        }
         greetingColor = greeting.getCurrentTextColor();
         if (!cfg.showGreeting) greeting.setVisibility(View.GONE);
         // Keep the other header layouts as designed: their extra lines change the block's centre.
@@ -2852,7 +2859,8 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             greeting.setText(festiveGreeting);
             greeting.setTextColor(liftTowardsWhite(festival.accentColor(), 0.25f));
         } else {
-            greeting.setText(greetingName.isEmpty() ? getString(res)
+            String custom = getString(R.string.custom_greeting);
+            greeting.setText(!custom.isEmpty() ? custom : greetingName.isEmpty() ? getString(res)
                     : getString(R.string.greeting_with_name, getString(res), greetingName));
             greeting.setTextColor(greetingColor);
         }

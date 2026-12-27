@@ -156,6 +156,10 @@ public class HomeKeyService extends AccessibilityService {
         RemoteKeys.release(this);
         stopWaitingForUnlock();
         if (screenOnReceiver != null) unregisterReceiver(screenOnReceiver);
+        if (greetingReceiver != null) unregisterReceiver(greetingReceiver);
+        handler.removeCallbacks(sayGreeting);
+        PowerOnIntro.remove();
+        if (phoneMessages != null) phoneMessages.close();
         if (standbyExit != null) {
             try {
                 unregisterReceiver(standbyExit);
@@ -181,6 +185,40 @@ public class HomeKeyService extends AccessibilityService {
         registerReceiver(standbyExit, new IntentFilter(Intent.ACTION_SCREEN_OFF));
         PowerManager power = getSystemService(PowerManager.class);
         if (power != null && !power.isInteractive()) leaveForStandby();
+    }
+
+    /** The spoken greeting waits for the TV's sound to come up after the screen does. */
+    static final long GREETING_DELAY_MS = 1_800L;
+    private BroadcastReceiver greetingReceiver;
+    private PhoneMessages phoneMessages;
+
+    /** custom_greeting: said each time the screen turns on from standby (leaving the screensaver does not count). */
+    private void armGreeting() {
+        if (greetingReceiver != null) return;
+        if (getResources().getBoolean(R.bool.phone_messages)) phoneMessages = new PhoneMessages(this);
+        greetingReceiver = new BroadcastReceiver() {
+            @Override
+            public void onReceive(Context context, Intent intent) {
+                if (Intent.ACTION_SCREEN_OFF.equals(intent.getAction())) {
+                    handler.removeCallbacks(sayGreeting);
+                    PowerOnIntro.arm(HomeKeyService.this);
+                } else {
+                    welcome();
+                    if (phoneMessages != null) phoneMessages.screenOn();
+                }
+            }
+        };
+        IntentFilter power = new IntentFilter(Intent.ACTION_SCREEN_ON);
+        power.addAction(Intent.ACTION_SCREEN_OFF);
+        registerReceiver(greetingReceiver, power);
+    }
+
+    private final Runnable sayGreeting = () -> VoiceGreeting.say(this);
+
+    private void welcome() {
+        PowerOnIntro.play(this);
+        handler.removeCallbacks(sayGreeting);
+        handler.postDelayed(sayGreeting, GREETING_DELAY_MS);
     }
 
     private void disarmStandbyExit() {
@@ -263,6 +301,7 @@ public class HomeKeyService extends AccessibilityService {
         }
         if (!stockHome.isEmpty() || !powerOnLiveTv.isEmpty()) probeAtBoot();
         armStandbyExit();
+        armGreeting();
         holdAppKeys = RemoteKeys.parseHoldAppKeys(config.appKeys);
         holdAppScancodes = RemoteKeys.parseHoldAppScancodes(config.appKeys);
         // gamepad_passthrough and volume_pauses_filter, off by default.
@@ -608,6 +647,7 @@ public class HomeKeyService extends AccessibilityService {
         SharedPreferences prefs = getSharedPreferences("boot", MODE_PRIVATE);
         if (!firstBindAfterBoot(boot, prefs.getInt("probe_boot", -1), SystemClock.elapsedRealtime())) return;
         prefs.edit().putInt("probe_boot", boot).apply();
+        welcome();
         try {
             startActivity(new Intent(this, ProbeActivity.class)
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_NO_ANIMATION));

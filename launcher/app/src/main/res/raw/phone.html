@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Mensaje al TV">
+<meta name="theme-color" content="#120e24">
+<title>Mensaje al TV</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;min-height:100vh;background:linear-gradient(#1d1638,#0c0a18);color:#fff;font:17px/1.4 -apple-system,system-ui,Roboto,sans-serif}
+main{max-width:480px;margin:auto;padding:calc(18px + env(safe-area-inset-top)) 18px 32px}
+h1{font-size:22px;font-weight:600;margin:0 0 14px}
+.tabs{display:flex;gap:6px;background:#ffffff14;border-radius:99px;padding:5px;margin-bottom:14px}
+.tabs button{flex:1;padding:10px 0;background:none;color:#fff}
+.tabs button[aria-pressed=true]{background:#fff;color:#1d1638}
+button,select,label.b{font:inherit;font-weight:600;border:0;border-radius:99px;padding:14px 18px;cursor:pointer;color:#fff;background:#ffffff1f}
+#card{position:relative;aspect-ratio:16/10;border-radius:22px;overflow:hidden;background:linear-gradient(135deg,#3b2f63,#1b1733);border:1px solid #ffffff2e}
+#card canvas{position:absolute;inset:0;width:100%;height:100%}
+#card.draw canvas{touch-action:none}
+#say{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:8px 20px;font-size:27px;font-weight:600;overflow-wrap:anywhere;text-shadow:0 1px 9px #000c;pointer-events:none}
+.tool{margin:14px 0}
+.tool[hidden]{display:none}
+textarea{width:100%;height:92px;resize:none;border:1px solid #ffffff2e;border-radius:18px;background:#ffffff14;color:#fff;font:inherit;font-size:18px;padding:13px 15px}
+textarea::placeholder{color:#ffffff8c}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.row>*{flex:1;text-align:center}
+.dot{flex:none;width:42px;height:42px;padding:0;border:3px solid transparent;background-clip:padding-box}
+.dot[aria-pressed=true]{border-color:#fff;outline:2px solid #1d1638;outline-offset:-5px}
+.time{justify-content:space-between;margin:14px 0}
+.time select{flex:none;padding:11px 14px;color:#fff;background:#3a3157}
+.time label{flex:none}
+#send{width:100%;background:#fff;color:#1d1638;font-size:19px;padding:17px}
+#send:disabled{opacity:.45}
+#off{width:100%;margin-top:10px}
+#note{min-height:26px;text-align:center;margin:12px 0 0;color:#ffffffd0}
+</style>
+</head>
+<body>
+<main>
+<h1>Mensaje al TV</h1>
+<div class="tabs">
+<button data-t="text" aria-pressed="true">Escribir</button><button data-t="photo" aria-pressed="false">Foto</button><button data-t="draw" aria-pressed="false">Dibujar</button>
+</div>
+<div id="card"><canvas id="pic" width="960" height="600"></canvas><canvas id="ink" width="960" height="600"></canvas><div id="say"></div></div>
+<div class="tool" id="text"><textarea id="words" maxlength="200" placeholder="No hay papel :(" aria-label="Mensaje"></textarea></div>
+<div class="tool row" id="photo" hidden><label class="b">Elegir foto<input id="file" type="file" accept="image/*" hidden></label><button id="nopic">Quitar foto</button></div>
+<div class="tool row" id="draw" hidden>
+<button class="dot" data-c="#ffffff" style="background-color:#fff" aria-label="Blanco" aria-pressed="true"></button><button class="dot" data-c="#ffd84d" style="background-color:#ffd84d" aria-label="Amarillo"></button><button class="dot" data-c="#ff5d6c" style="background-color:#ff5d6c" aria-label="Rojo"></button><button class="dot" data-c="#4dd2ff" style="background-color:#4dd2ff" aria-label="Azul"></button><button id="noink">Borrar</button>
+</div>
+<div class="row time"><label for="sec">Mostrar durante</label><select id="sec"><option value="30">30 segundos</option><option value="60" selected>1 minuto</option><option value="600">10 minutos</option><option value="0">Hasta quitarlo</option></select></div>
+<button id="send" disabled>Enviar al TV</button>
+<button id="off">Quitar del TV</button>
+<p id="note" role="status"></p>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const pic = $('pic').getContext('2d'), ink = $('ink').getContext('2d');
+let hasPic = false, hasInk = false, color = '#ffffff', last = null;
+const ready = () => { $('send').disabled = !(hasPic || hasInk || $('words').value.trim()); };
+const note = t => { $('note').textContent = t; };
+
+document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('.tabs button').forEach(x => x.setAttribute('aria-pressed', x === b));
+  ['text', 'photo', 'draw'].forEach(t => { $(t).hidden = t !== b.dataset.t; });
+  $('card').classList.toggle('draw', b.dataset.t === 'draw');
+});
+
+$('words').oninput = () => { $('say').textContent = $('words').value; ready(); };
+
+$('file').onchange = () => {
+  const f = $('file').files[0];
+  if (!f) return;
+  const url = URL.createObjectURL(f), img = new Image();
+  img.onload = () => {
+    const k = Math.max(960 / img.width, 600 / img.height), w = img.width * k, h = img.height * k;
+    pic.clearRect(0, 0, 960, 600);
+    pic.drawImage(img, (960 - w) / 2, (600 - h) / 2, w, h);
+    hasPic = true; ready(); URL.revokeObjectURL(url); note('');
+  };
+  img.onerror = () => note('No pude abrir esa foto. Prueba con otra.');
+  img.src = url;
+  $('file').value = '';
+};
+$('nopic').onclick = () => { pic.clearRect(0, 0, 960, 600); hasPic = false; ready(); };
+$('noink').onclick = () => { ink.clearRect(0, 0, 960, 600); hasInk = false; ready(); };
+
+document.querySelectorAll('.dot').forEach(b => b.onclick = () => {
+  color = b.dataset.c;
+  document.querySelectorAll('.dot').forEach(x => x.setAttribute('aria-pressed', x === b));
+});
+const at = e => { const r = $('ink').getBoundingClientRect(); return [(e.clientX - r.left) * 960 / r.width, (e.clientY - r.top) * 600 / r.height]; };
+const line = p => {
+  ink.strokeStyle = color; ink.lineWidth = 13; ink.lineCap = 'round';
+  ink.beginPath(); ink.moveTo(...last); ink.lineTo(...p); ink.stroke();
+  last = p; hasInk = true; ready();
+};
+$('ink').onpointerdown = e => {
+  if (!$('card').classList.contains('draw')) return;
+  $('ink').setPointerCapture(e.pointerId); last = at(e); line(last);
+};
+$('ink').onpointermove = e => { if (last) line(at(e)); };
+$('ink').onpointerup = $('ink').onpointercancel = () => { last = null; };
+
+const post = async (path, body) => {
+  const r = await fetch(path, { method: 'POST', headers: { 'X-TV': '1', 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  if (!r.ok) throw new Error(r.status);
+  return r.json();
+};
+$('send').onclick = async () => {
+  let image = '';
+  if (hasPic || hasInk) {
+    const c = document.createElement('canvas'); c.width = 960; c.height = 600;
+    const x = c.getContext('2d'), g = x.createLinearGradient(0, 0, 960, 600);
+    g.addColorStop(0, '#3b2f63'); g.addColorStop(1, '#1b1733');
+    x.fillStyle = g; x.fillRect(0, 0, 960, 600);
+    x.drawImage($('pic'), 0, 0); x.drawImage($('ink'), 0, 0);
+    image = c.toDataURL('image/jpeg', 0.85);
+  }
+  $('send').disabled = true; note('Enviando...');
+  try {
+    const r = await post('/send', { text: $('words').value, image, seconds: +$('sec').value });
+    note(r.on ? 'Enviado al TV' : 'El TV está apagado: saldrá cuando lo prendas');
+  } catch (e) { note('No se pudo enviar. Revisa que estés en el mismo Wi-Fi.'); }
+  ready();
+};
+$('off').onclick = async () => {
+  try { await post('/clear', {}); note('Quitado del TV'); } catch (e) { note('No me pude conectar con el TV.'); }
+};
+</script>
+</body>
+</html>
