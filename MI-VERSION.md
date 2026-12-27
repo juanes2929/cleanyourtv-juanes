@@ -99,6 +99,8 @@ adb shell am start -n com.expressluck.facmenu/.activitys.MainActivity
 | `ON` | Prende siempre. |
 | `LAST` | Queda como estaba: prende solo si estaba prendido. |
 
+Todavía no está probado con un corte de luz real: la tabla dice lo que indica el nombre de cada valor en el menú.
+
 ## Enviar mensajes
 
 1. Con el celular en el mismo Wi-Fi, abrir `http://192.168.1.50:8765`, con la dirección del TV.
