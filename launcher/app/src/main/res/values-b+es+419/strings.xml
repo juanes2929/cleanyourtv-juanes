@@ -152,4 +152,9 @@
     <string name="clock_format_system">Sistema</string>
     <string name="clock_format_12">12 horas</string>
     <string name="clock_format_24">24 horas</string>
+    <string name="media_previous">Canción anterior</string>
+    <string name="media_play">Reproducir</string>
+    <string name="media_pause">Pausar</string>
+    <string name="media_next">Canción siguiente</string>
+    <string name="music_access_name">Música en el inicio</string>
 </resources>

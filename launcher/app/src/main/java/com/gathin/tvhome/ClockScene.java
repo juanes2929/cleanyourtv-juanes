@@ -13,7 +13,9 @@ import android.graphics.drawable.LayerDrawable;
 import android.os.Handler;
 import android.os.Looper;
 import android.util.DisplayMetrics;
+import android.view.KeyEvent;
 import android.view.View;
+import android.widget.FrameLayout;
 import android.widget.ImageView;
 
 import java.io.File;
@@ -68,6 +70,9 @@ final class ClockScene {
     private Map<String, Set<String>> moods;
     private String latitude, longitude;
 
+    /** now_playing: the song still playing, with its buttons, along the bottom edge. Null when switched off. */
+    private final NowPlaying nowPlaying;
+
     private final Runnable tick = new Runnable() {
         @Override
         public void run() {
@@ -90,9 +95,19 @@ final class ClockScene {
                 glow.setGradientRadius((r - l) * 0.55f));
         colorIndex = random.nextInt(PALETTE.length);
         setGlow(PALETTE[colorIndex]);
+        Context ctx = content.getContext();
+        nowPlaying = ctx.getResources().getBoolean(R.bool.now_playing)
+                ? new NowPlaying(ctx, (FrameLayout) content.getParent(), null) : null;
+        if (nowPlaying != null) nowPlaying.onVisibilityChanged(this::placeClock);
+    }
+
+    /** True when this key works the song on screen, so it must reach the window instead of ending the screensaver. */
+    boolean isMusicKey(KeyEvent event) {
+        return nowPlaying != null && nowPlaying.visible() && NowPlaying.staysAsleep(event.getKeyCode());
     }
 
     void start() {
+        if (nowPlaying != null) nowPlaying.start();
         content.setAlpha(0f);
         content.post(() -> {
             placeClock();
@@ -107,6 +122,7 @@ final class ClockScene {
     void stop() {
         handler.removeCallbacksAndMessages(null);   // the tick and any glow steps still queued
         clockRefresh.stop();
+        if (nowPlaying != null) nowPlaying.stop();
         content.animate().cancel();
         wallpaperGeneration++;   // a decode still running must not attach its picture to a stopped scene
     }
@@ -236,6 +252,11 @@ final class ClockScene {
     }
 
     private void moveClock() {
+        if (nowPlaying != null && nowPlaying.visible()) {
+            View card = nowPlaying.view();
+            card.animate().alpha(0f).setDuration(900).withEndAction(
+                    () -> card.animate().alpha(1f).setDuration(1200).start()).start();
+        }
         content.animate().alpha(0f).setDuration(900).withLayer().withEndAction(() -> {
             placeClock();
             content.animate().alpha(1f).setDuration(1200).withLayer().start();
@@ -246,7 +267,9 @@ final class ClockScene {
     private void placeClock() {
         View parent = (View) content.getParent();
         int maxX = Math.max(0, parent.getWidth() - content.getWidth());
-        int maxY = Math.max(0, parent.getHeight() - content.getHeight());
+        boolean music = nowPlaying != null && nowPlaying.visible();
+        int maxY = Math.max(0, parent.getHeight() - content.getHeight() - (music ? nowPlaying.strip() : 0));
+        if (music) nowPlaying.drift(parent.getWidth(), parent.getHeight(), random.nextFloat(), random.nextFloat());
         float x = maxX * (0.1f + 0.8f * random.nextFloat());
         float y = maxY * (0.1f + 0.8f * random.nextFloat());
         content.setX(x);

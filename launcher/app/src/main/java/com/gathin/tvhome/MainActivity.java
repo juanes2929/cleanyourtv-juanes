@@ -199,6 +199,8 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     private TextView stats;
     private List<RaceWeekend.Race> raceCalendar;
     private View racePanel;
+    private NowPlaying nowPlaying;
+    private float nowPlayingBottom;
     private TextView raceKicker, raceHeadline, raceSessions, raceWhen;
     /** game_day: each team's next game from an add-on, rotating in the race panel; null when the key is off. */
     private GameDay gameDay;
@@ -816,6 +818,26 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             });
         }
 
+        if (getResources().getBoolean(R.bool.now_playing) && dockRow) {
+            nowPlaying = new NowPlaying(this, (android.widget.FrameLayout) root, new NowPlaying.Focus() {
+                @Override
+                public void toTopBar() {
+                    firstTopButton().requestFocus();
+                }
+
+                @Override
+                public void toDock() {
+                    focusTile(singleRow ? lastFocused : lastFocused % COLUMNS);
+                }
+            });
+            grid.addOnScrollListener(new RecyclerView.OnScrollListener() {
+                @Override
+                public void onScrolled(@NonNull RecyclerView rv, int dx, int dy) {
+                    placeNowPlaying();
+                }
+            });
+        }
+
         // Liquid feel: soft springs on the highlight's position.
         springX = new SpringAnimation(glass, new FloatPropertyCompat<View>("glassContentX") {
             @Override
@@ -939,6 +961,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             if (event.getAction() != KeyEvent.ACTION_DOWN) return false;
             if (keyCode == KeyEvent.KEYCODE_DPAD_UP) return true;
             if (keyCode == KeyEvent.KEYCODE_DPAD_DOWN) {
+                if (nowPlaying != null && nowPlaying.requestFocus()) return true;
                 // Back to the dock tile Up came from, not wherever the focus finder lands.
                 focusTile(singleRow ? lastFocused : lastFocused % COLUMNS);
                 return true;
@@ -1127,6 +1150,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         }
         updateClockVisibility();
         clockRefresh.start();   // with timeReceiver: while Home is visible, paused or not
+        if (nowPlaying != null) nowPlaying.start();
         tileRefresh.onStart();
     }
 
@@ -1383,6 +1407,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         started = false;
         unregisterReceiver(timeReceiver);
         clockRefresh.stop();
+        if (nowPlaying != null) nowPlaying.stop();
         handler.removeCallbacks(clockCheck);
         stopped = true;
         tileRefresh.onStop();
@@ -1989,7 +2014,14 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
 
     // ---- top shelf -------------------------------------------------------------------------------
 
+    private void placeNowPlaying() {
+        if (nowPlaying == null || nowPlayingBottom == 0f) return;
+        nowPlaying.place(nowPlayingBottom, grid.canScrollVertically(-1) ? grid.computeVerticalScrollOffset() : 0);
+    }
+
     private void showHero(int position, float dockTopInRoot) {
+        nowPlayingBottom = dockTopInRoot - 26 * density;
+        placeNowPlaying();
         String label = adapter.labelAt(position);
         int color = adapter.ambientColorAt(position);
         float y = dockTopInRoot - 14 * density - 26 * density - hero.getHeight();
@@ -2525,6 +2557,11 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     public boolean onTileVerticalKey(int position, int keyCode) {
         int count = adapter.appCount();
         int target;
+        if (keyCode == KeyEvent.KEYCODE_DPAD_UP && (singleRow || position < COLUMNS)
+                && nowPlaying != null && nowPlaying.requestFocus()) {
+            grid.playSoundEffect(SoundEffectConstants.NAVIGATION_UP);
+            return true;
+        }
         if (singleRow) {
             // One row: Up leaves for the top bar, Down has nowhere to go, and Left/Right walk the whole row,
             // stopping at its two ends (the default focus search scrolls the row to the next tile).

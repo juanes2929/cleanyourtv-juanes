@@ -160,4 +160,9 @@
     <string name="clock_format_system">System</string>
     <string name="clock_format_12">12-hour</string>
     <string name="clock_format_24">24-hour</string>
+    <string name="media_previous">Previous song</string>
+    <string name="media_play">Play</string>
+    <string name="media_pause">Pause</string>
+    <string name="media_next">Next song</string>
+    <string name="music_access_name">Now playing</string>
 </resources>

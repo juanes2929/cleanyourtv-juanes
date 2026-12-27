@@ -242,6 +242,17 @@
                 <action android:name="android.service.notification.NotificationListenerService" />
             </intent-filter>
         </service>
+        <!-- now_playing: Android shows what another app plays only to an approved notification listener. It reads no
+             notification; see MusicAccess. cmd notification allow_listener com.gathin.tvhome/com.gathin.tvhome.MusicAccess -->
+        <service
+            android:name=".MusicAccess"
+            android:exported="true"
+            android:label="@string/music_access_name"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
         <receiver
             android:name=".GuardConfig"
             android:exported="true"

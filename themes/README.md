@@ -151,6 +151,7 @@ A new key needs one there in the same pull request.
 | `custom_greeting` | string | `config.xml` only, not read from a theme: replaces the time-of-day greeting with your own words; empty keeps the original |
 | `speak_greeting` | bool | `config.xml` only, not read from a theme: plays `res/raw/greeting.mp3` when the TV is switched on |
 | `power_on_intro` | bool | `config.xml` only, not read from a theme: shows the wallpaper with the greeting at power-on, then Home |
+| `now_playing` | bool | `config.xml` only, not read from a theme: the song another app keeps playing, above the dock and on the clock screensaver, with previous, pause and next; needs the `MusicAccess` notification listener approved |
 | `phone_messages` | bool | `config.xml` only, not read from a theme: serves a page on port 8765 of the home network that sends messages, photos and drawings to the screen; no password |
 | `header_text_shadow` | bool | `config.xml` only, not read from a theme: a soft dark edge on the greeting, clock, date and app name, for wallpapers at full brightness |
 | `show_greeting` | bool | The greeting above the clock (`true` by default); `false` hides it |

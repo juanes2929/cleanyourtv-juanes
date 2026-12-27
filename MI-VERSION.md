@@ -15,6 +15,7 @@ Google TV (Android 11).
 | Novedad | Qué hace | Archivo |
 |---|---|---|
 | Mensajes desde el celular | Se escribe, se dibuja o se manda una foto, y sale en un cuadro arriba a la derecha, encima de la aplicación abierta. | `PhoneMessages.java`, `res/raw/phone.html` |
+| Música en el inicio | La canción que sigue sonando al salir de Spotify, con botones para devolver, pausar y pasar. También sale en el reposo: las flechas y OK manejan la música, y Atrás o Inicio lo quitan. | `NowPlaying.java`, `MusicAccess.java` |
 | Encendido con fondo | Al prender el TV sale el fondo de pantalla con el saludo y luego pasa a las aplicaciones. | `PowerOnIntro.java` |
 | Saludo con voz | Al prender, el TV saluda con una voz colombiana grabada. | `VoiceGreeting.java`, `res/raw/greeting.mp3` |
 | Saludo propio | El texto encima del reloj es el que uno quiera. | `MainActivity.java`, `config.xml` |
@@ -58,6 +59,21 @@ aceptar.
 `-StockLauncher none` deja activo el inicio de fábrica, para poder volver a él. `-HomeKeyService` hace que el botón de
 inicio del control abra este, y es lo que hace funcionar los mensajes, el encendido y la voz.
 
+Para ver la música en el inicio hay que dar un permiso, una sola vez. Android lo llama acceso a notificaciones:
+
+```powershell
+adb connect 192.168.1.50
+adb shell cmd notification allow_listener com.gathin.tvhome/com.gathin.tvhome.MusicAccess
+```
+
+El TV entra en reposo y se apaga solo según estos dos tiempos, en milisegundos. Al apagarse, Spotify se pausa. Aquí son 10 minutos
+para el reposo y 3 horas para el apagado:
+
+```powershell
+adb shell settings put system screen_off_timeout 600000
+adb shell settings put secure sleep_timeout 10800000
+```
+
 Para macOS y Linux, el [README](README.md) original explica los pasos con `launcher/build-and-install.sh`.
 
 ## Enviar mensajes
@@ -79,6 +95,7 @@ En `launcher/app/src/main/res/values/config.xml`. Después de cambiarlas hay que
 | `speak_greeting` | `false` apaga la voz. |
 | `power_on_intro` | `false` quita el encendido con fondo. |
 | `header_text_shadow` | `false` quita el borde suave de las letras. |
+| `now_playing` | `false` quita el cuadro de la música. |
 | `phone_messages` | `false` apaga la página de mensajes. |
 
 También cambié dos opciones que ya existían, por mi televisor: `key_filter` en `false` y `stock_home_redirect` con el
@@ -135,6 +152,8 @@ por USB** en el TV.
   `phone_messages` en `false`.
 - Solo responde a direcciones de la red local. No se debe abrir el puerto 8765 en el módem.
 - Los mensajes y las fotos no se guardan ni salen de la casa: van directo del celular al TV.
+- El acceso a notificaciones también permite leerlas. Esta versión no las lee: solo usa la canción, el artista, la
+  carátula y los botones. Se quita con `adb shell cmd notification disallow_listener` y el mismo nombre.
 - El proyecto original promete que su inicio no usa la red. Esta versión sí la usa, solo para los mensajes, y por eso
   no pasa `tests/test_launcher_no_network.py`. Tampoco pasa `tests/test_switches.py`, que pide una captura por opción.
 

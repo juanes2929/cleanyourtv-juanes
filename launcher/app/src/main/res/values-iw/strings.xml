@@ -154,4 +154,9 @@
     <string name="clock_format_system">מערכת</string>
     <string name="clock_format_12">12 שעות</string>
     <string name="clock_format_24">24 שעות</string>
+    <string name="media_previous">השיר הקודם</string>
+    <string name="media_play">נגן</string>
+    <string name="media_pause">השהה</string>
+    <string name="media_next">השיר הבא</string>
+    <string name="music_access_name">מתנגן עכשיו</string>
 </resources>

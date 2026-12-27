@@ -1,6 +1,7 @@
 package com.gathin.tvhome;
 
 import android.service.dreams.DreamService;
+import android.view.KeyEvent;
 
 /**
  * Screensaver: the launcher's thin clock and date on black, over a slow ambient glow (ClockScene).
@@ -18,13 +19,23 @@ public class ClockDream extends DreamService {
     @Override
     public void onAttachedToWindow() {
         super.onAttachedToWindow();
-        setInteractive(false);   // any key wakes the TV back to where it was
+        setInteractive(false);   // any key wakes the TV back to where it was, but see dispatchKeyEvent
         setFullscreen(true);
         setScreenBright(false);
         setContentView(R.layout.dream_clock);
         ClockFormat.apply(getWindow().getDecorView(), Config.load(this).clockFormat);
         scene = new ClockScene(getWindow().getDecorView());
         scene.useHomeWallpaper(this);
+    }
+
+    /** With a song on screen, the arrows and OK work its buttons and the volume keys the volume, still asleep. */
+    @Override
+    public boolean dispatchKeyEvent(KeyEvent event) {
+        if (scene != null && scene.isMusicKey(event)) {
+            getWindow().superDispatchKeyEvent(event);
+            return true;
+        }
+        return super.dispatchKeyEvent(event);
     }
 
     @Override
