@@ -1,4 +1,11 @@
-> **Versión de Juanes.** Agrega mensajes desde el celular, encendido con fondo y saludo con voz: ver [MI-VERSION.md](MI-VERSION.md).
+> **Versión de Juanes para Google TV.** Le agrega al inicio de CleanYourTV:
+>
+> - mensajes, fotos y dibujos enviados desde el celular a la pantalla del TV,
+> - encendido con el fondo de pantalla y un saludo,
+> - saludo con voz colombiana.
+>
+> La guía completa en español (instalar, usar, cambiar y quitar) está en **[MI-VERSION.md](MI-VERSION.md)**.
+>
 > Lo que sigue es la presentación del proyecto original, [CleanYourTV](https://github.com/Gathin23/cleanyourtv), de Gathin.
 
 <p align="center">

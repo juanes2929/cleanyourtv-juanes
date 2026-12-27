@@ -1,62 +1,153 @@
-# Mi versión de CleanYourTV
+# CleanYourTV, versión de Juanes
 
-Esta es una versión propia de [CleanYourTV](https://github.com/Gathin23/cleanyourtv), de Gathin, hecha para un
-televisor Caixun con Google TV (Android 11). El proyecto original es la base: la pantalla de inicio, la limpieza de
-aplicaciones y los temas son suyos. Se usa con su licencia MIT, que está completa en [LICENSE](LICENSE).
+Un inicio limpio para Google TV y Android TV, con mensajes desde el celular, encendido con fondo y saludo con voz.
+
+Es una versión propia de [CleanYourTV](https://github.com/Gathin23/cleanyourtv), de Gathin. La pantalla de inicio, la
+limpieza de aplicaciones y los temas son del proyecto original. Está probada en un solo televisor: un Caixun con
+Google TV (Android 11).
 
 ## Lo que agregué
 
+| Desde el celular | En el TV |
+|---|---|
+| <img src="docs/mi-version/celular.jpg" width="240" alt="Página para escribir, poner una foto o dibujar"> | <img src="docs/mi-version/tv.jpg" width="370" alt="Cuadro del mensaje en el TV"> |
+
 | Novedad | Qué hace | Archivo |
 |---|---|---|
-| Mensajes desde el celular | El TV abre una página en el Wi-Fi de la casa. Desde el celular se escribe, se dibuja o se manda una foto, y sale en un cuadro arriba a la derecha, encima de cualquier aplicación. | `PhoneMessages.java`, `res/raw/phone.html` |
+| Mensajes desde el celular | Se escribe, se dibuja o se manda una foto, y sale en un cuadro arriba a la derecha, encima de la aplicación abierta. | `PhoneMessages.java`, `res/raw/phone.html` |
 | Encendido con fondo | Al prender el TV sale el fondo de pantalla con el saludo y luego pasa a las aplicaciones. | `PowerOnIntro.java` |
 | Saludo con voz | Al prender, el TV saluda con una voz colombiana grabada. | `VoiceGreeting.java`, `res/raw/greeting.mp3` |
 | Saludo propio | El texto encima del reloj es el que uno quiera. | `MainActivity.java`, `config.xml` |
+| Letras con borde suave | La hora se lee sobre cualquier fondo sin oscurecer la imagen. | `MainActivity.java` |
 
 Los archivos `.java` están en `launcher/app/src/main/java/com/gathin/tvhome/`. `HomeKeyService.java` es el que prende
-todo lo anterior.
+los mensajes, el encendido y la voz.
+
+## Instalar en Windows
+
+### 1. Lo que se necesita
+
+- Un TV con Google TV o Android TV, Android 8 o más nuevo, en el mismo Wi-Fi que el computador.
+- [Git](https://git-scm.com/), [Python 3](https://www.python.org/), Java 17 y el SDK de Android. Si Java y el SDK no
+  están en su lugar habitual, se indican con `JAVA_HOME` y `ANDROID_HOME`.
+
+### 2. Preparar el TV
+
+1. En **Ajustes → Sistema → Información**, oprimir varias veces **Compilación** hasta que avise que ya es
+   desarrollador.
+2. En **Ajustes → Sistema → Opciones para desarrolladores**, activar **Depuración por USB**.
+3. Anotar la dirección IP del TV, que sale en **Ajustes → Redes e Internet**.
+
+Los nombres cambian un poco según la marca.
+
+### 3. Descargar e instalar
+
+En PowerShell:
+
+```powershell
+git clone https://github.com/juanes2929/cleanyourtv-juanes.git
+cd cleanyourtv-juanes
+py -3 -m venv tools\venv
+tools\venv\Scripts\pip install -r tools\requirements.txt
+powershell -ExecutionPolicy Bypass -File launcher\build-and-install.ps1 -TvHost 192.168.1.50 -StockLauncher none -HomeKeyService
+```
+
+Hay que cambiar `192.168.1.50` por la dirección del TV. La primera vez, el TV pregunta si permite la conexión: hay que
+aceptar.
+
+`-StockLauncher none` deja activo el inicio de fábrica, para poder volver a él. `-HomeKeyService` hace que el botón de
+inicio del control abra este, y es lo que hace funcionar los mensajes, el encendido y la voz.
+
+Para macOS y Linux, el [README](README.md) original explica los pasos con `launcher/build-and-install.sh`.
+
+## Enviar mensajes
+
+1. Con el celular en el mismo Wi-Fi, abrir `http://192.168.1.50:8765`, con la dirección del TV.
+2. Elegir **Escribir**, **Foto** o **Dibujar**.
+3. Elegir cuánto dura: 30 segundos, 1 minuto, 10 minutos o hasta quitarlo.
+4. Oprimir **Enviar al TV**. **Quitar del TV** lo borra antes de tiempo.
+
+Si la pantalla está apagada y el TV sigue conectado al Wi-Fi, el mensaje sale al prenderla.
 
 ## Opciones
 
-En `launcher/app/src/main/res/values/config.xml`:
+En `launcher/app/src/main/res/values/config.xml`. Después de cambiarlas hay que instalar otra vez.
 
 | Opción | Para qué sirve |
 |---|---|
 | `custom_greeting` | El texto del saludo. Vacío: vuelve el saludo original. |
 | `speak_greeting` | `false` apaga la voz. |
 | `power_on_intro` | `false` quita el encendido con fondo. |
-| `header_text_shadow` | `false` quita el borde suave de las letras, hecho para fondos sin oscurecer. |
+| `header_text_shadow` | `false` quita el borde suave de las letras. |
 | `phone_messages` | `false` apaga la página de mensajes. |
 
-También cambié dos opciones que ya existían, por este televisor: `key_filter` en `false` y `stock_home_redirect` con
-el inicio de Google TV.
+También cambié dos opciones que ya existían, por mi televisor: `key_filter` en `false` y `stock_home_redirect` con el
+inicio de Google TV.
 
-## Cambiar la voz del saludo
+### Cambiar el saludo
 
-La voz es un archivo grabado, así que al cambiar el texto hay que volver a grabarla:
+El saludo dice "Hola Juanes". Para poner otro hay que cambiar `custom_greeting` y volver a grabar la voz, porque es un
+archivo:
 
-```
-pip install edge-tts
-python tools/saludo.py "Hola, ¿qué haremos hoy?" launcher/app/src/main/res/raw/greeting.mp3
+```powershell
+tools\venv\Scripts\pip install edge-tts
+tools\venv\Scripts\python -I tools\saludo.py "Hola, ¿qué haremos hoy?" launcher\app\src\main\res\raw\greeting.mp3
 ```
 
 Ese programa envía el texto a un servicio de voz de Microsoft.
 
-## Instalar
+### Poner fondos propios
 
-En Windows, con Java 17, el SDK de Android y la depuración activa en el TV:
+Los fondos de juegos que uso no están aquí, porque sus imágenes tienen derechos de autor. Para poner otros se arma una
+carpeta con un `config.json` y las imágenes en `wallpapers`, y se envía así:
 
+```powershell
+tools\theme.ps1 -TvHost 192.168.1.50 mi-tema
 ```
-powershell -ExecutionPolicy Bypass -File launcher\build-and-install.ps1 -TvHost <dirección del TV> -StockLauncher none -HomeKeyService
+
+Un `config.json` para fondos nítidos que cambian cada 10 minutos:
+
+```json
+{
+  "wallpaper": true,
+  "wallpaper_rotation_minutes": 10,
+  "wallpaper_order": "sequential",
+  "wallpaper_dim": 0,
+  "header_white": true
+}
 ```
 
-Para enviar mensajes, desde un celular en el mismo Wi-Fi: `http://<dirección del TV>:8765`
+Todas las opciones de los temas están en [themes/README.md](themes/README.md).
 
-## Para tener en cuenta
+## Volver a como estaba
 
-- La página de mensajes no pide clave: cualquiera conectado al mismo Wi-Fi puede enviar. Solo acepta direcciones de la
-  red local y no guarda los mensajes.
-- Los fondos de juegos no están aquí porque sus imágenes tienen derechos de autor. Se pone una carpeta propia con
-  `tools\theme.ps1`.
-- El proyecto original promete que su inicio no usa la red. Esta versión sí la usa, solo para los mensajes, y por
-  eso no pasa `tests/test_launcher_no_network.py`.
+```powershell
+adb connect 192.168.1.50
+adb uninstall com.gathin.tvhome
+```
+
+Con eso vuelve el inicio de fábrica, si se instaló con `-StockLauncher none`. Al terminar conviene apagar **Depuración
+por USB** en el TV.
+
+## Privacidad y seguridad
+
+- La página de mensajes no pide clave: cualquiera conectado al mismo Wi-Fi puede enviar. Para no usarla, poner
+  `phone_messages` en `false`.
+- Solo responde a direcciones de la red local. No se debe abrir el puerto 8765 en el módem.
+- Los mensajes y las fotos no se guardan ni salen de la casa: van directo del celular al TV.
+- El proyecto original promete que su inicio no usa la red. Esta versión sí la usa, solo para los mensajes, y por eso
+  no pasa `tests/test_launcher_no_network.py`. Tampoco pasa `tests/test_switches.py`, que pide una captura por opción.
+
+## Problemas comunes
+
+| Pasa esto | Revisar |
+|---|---|
+| La página no abre en el celular | Que esté en el mismo Wi-Fi, no en datos ni en la red de invitados. El módem también puede haberle cambiado la dirección al TV. |
+| No saluda ni salen mensajes | Que **Botón Inicio** esté activo en los ajustes de accesibilidad del TV, o instalar otra vez con `-HomeKeyService`. |
+| El botón de inicio abre el de fábrica | Lo mismo: falta `-HomeKeyService`. |
+| El instalador no encuentra el TV | Que **Depuración por USB** siga activa y que la dirección sea la correcta. |
+
+## Licencia y créditos
+
+El proyecto original es de [Gathin](https://github.com/Gathin23) y sus colaboradores, con licencia MIT. El texto
+completo está en [LICENSE](LICENSE), y mis cambios se comparten con la misma licencia.
