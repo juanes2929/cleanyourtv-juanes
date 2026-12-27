@@ -66,11 +66,11 @@ adb connect 192.168.1.50
 adb shell cmd notification allow_listener com.gathin.tvhome/com.gathin.tvhome.MusicAccess
 ```
 
-El TV entra en reposo y se apaga solo según estos dos tiempos, en milisegundos. Al apagarse, Spotify se pausa. Aquí son 10 minutos
+El TV entra en reposo y se apaga solo según estos dos tiempos, en milisegundos. Al apagarse, Spotify se pausa. Aquí son 5 minutos
 para el reposo y 3 horas para el apagado:
 
 ```powershell
-adb shell settings put system screen_off_timeout 600000
+adb shell settings put system screen_off_timeout 300000
 adb shell settings put secure sleep_timeout 10800000
 ```
 
