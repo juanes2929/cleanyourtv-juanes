@@ -16,7 +16,7 @@ Google TV (Android 11).
 |---|---|---|
 | Mensajes desde el celular | Se escribe, se dibuja o se manda una foto, y sale en un cuadro arriba a la derecha, encima de la aplicación abierta. | `PhoneMessages.java`, `res/raw/phone.html` |
 | Música en el inicio | La canción que sigue sonando al salir de Spotify, con botones para devolver, pausar y pasar. También sale en el reposo: las flechas y OK manejan la música, y Atrás o Inicio lo quitan. | `NowPlaying.java`, `MusicAccess.java` |
-| Encendido con fondo | Al prender el TV sale el fondo de pantalla con el saludo y luego pasa a las aplicaciones. | `PowerOnIntro.java` |
+| Encendido con fondo | Al prender el TV sale el fondo de pantalla con el saludo y luego pasa a las aplicaciones. Al arrancar tapa el inicio de fábrica hasta que este esté listo. | `PowerOnIntro.java` |
 | Saludo con voz | Al prender, el TV saluda con una voz colombiana grabada. | `VoiceGreeting.java`, `res/raw/greeting.mp3` |
 | Saludo propio | El texto encima del reloj es el que uno quiera. | `MainActivity.java`, `config.xml` |
 | Letras con borde suave | La hora se lee sobre cualquier fondo sin oscurecer la imagen. | `MainActivity.java` |
@@ -75,6 +75,29 @@ adb shell settings put secure sleep_timeout 10800000
 ```
 
 Para macOS y Linux, el [README](README.md) original explica los pasos con `launcher/build-and-install.sh`.
+
+## Prender al volver la luz
+
+Esto no lo hace el inicio: es una opción del TV. En el Caixun Apollo Premium2K viene en `STANDBY`, y por eso se queda apagado
+cuando vuelve la luz. Se cambia en el menú de fábrica, que se abre así:
+
+```powershell
+adb shell am start -n com.expressluck.facmenu/.activitys.MainActivity
+```
+
+> [!WARNING]
+> El menú abre con **SHIPPING INIT** seleccionado. Esa opción borra todo el TV: no oprimir OK ahí. Cambiar otras opciones
+> puede dañar la imagen o el arranque.
+
+1. Bajar con la flecha hasta **GENERAL SETTING** y oprimir OK.
+2. Bajar a **POWER MODE** y cambiarlo con la flecha derecha. Después de cada cambio la selección vuelve a la primera fila.
+3. Salir con Atrás.
+
+| Valor | Al volver la luz |
+|---|---|
+| `STANDBY` | Se queda apagado. |
+| `ON` | Prende siempre. |
+| `LAST` | Queda como estaba: prende solo si estaba prendido. |
 
 ## Enviar mensajes
 

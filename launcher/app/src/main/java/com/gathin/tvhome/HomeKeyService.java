@@ -110,6 +110,8 @@ public class HomeKeyService extends AccessibilityService {
         super.onServiceConnected();
         running = this;
         settingsScancodes = getResources().getIntArray(R.array.settings_key_scancodes);
+        // At boot the stock home is already coming up: cover it before anything slower runs.
+        if (SystemClock.elapsedRealtime() < BOOT_WINDOW_MS) PowerOnIntro.arm(this);
         // The service is directBootAware: Android 11 skips a service that is not while the user is still
         // locked at boot, writes accessibility_enabled=0 and, on TCL G03 firmware, never binds it after the
         // unlock. Config.load reads credential-protected storage, so wait for the unlock before reading it.
@@ -203,7 +205,7 @@ public class HomeKeyService extends AccessibilityService {
                     handler.removeCallbacks(sayGreeting);
                     PowerOnIntro.arm(HomeKeyService.this);
                 } else {
-                    welcome();
+                    welcome(false);
                     if (phoneMessages != null) phoneMessages.screenOn();
                 }
             }
@@ -215,8 +217,8 @@ public class HomeKeyService extends AccessibilityService {
 
     private final Runnable sayGreeting = () -> VoiceGreeting.say(this);
 
-    private void welcome() {
-        PowerOnIntro.play(this);
+    private void welcome(boolean atBoot) {
+        PowerOnIntro.play(this, atBoot);
         handler.removeCallbacks(sayGreeting);
         handler.postDelayed(sayGreeting, GREETING_DELAY_MS);
     }
@@ -300,6 +302,7 @@ public class HomeKeyService extends AccessibilityService {
             setServiceInfo(info);
         }
         if (!stockHome.isEmpty() || !powerOnLiveTv.isEmpty()) probeAtBoot();
+        PowerOnIntro.removeUnplayed();   // armed by onServiceConnected, but this was not the first bind of a boot
         armStandbyExit();
         armGreeting();
         holdAppKeys = RemoteKeys.parseHoldAppKeys(config.appKeys);
@@ -647,7 +650,13 @@ public class HomeKeyService extends AccessibilityService {
         SharedPreferences prefs = getSharedPreferences("boot", MODE_PRIVATE);
         if (!firstBindAfterBoot(boot, prefs.getInt("probe_boot", -1), SystemClock.elapsedRealtime())) return;
         prefs.edit().putInt("probe_boot", boot).apply();
-        welcome();
+        welcome(true);
+        if (PowerOnIntro.holding()) {
+            // The intro covers the screen until Home is up, so there is nothing to look at first: open it now. The
+            // window event ProbeActivity asks for came 14 s late on a 1.4 GB Caixun, with the stock home in full view.
+            redirectFromStockHome();
+            return;
+        }
         try {
             startActivity(new Intent(this, ProbeActivity.class)
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_NO_ANIMATION));

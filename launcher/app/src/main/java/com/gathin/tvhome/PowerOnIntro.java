@@ -32,6 +32,11 @@ final class PowerOnIntro {
     static final long LENGTH_MS = 5_600L;
     private static final long FADE_MS = 900L;
     private static final long TEXT_OUT_MS = 500L;
+    /** At boot the picture and the greeting stay here until Home is up, or this long at most. */
+    static final long HOLD_AT_MS = LENGTH_MS - FADE_MS - TEXT_OUT_MS;
+    static final long HOLD_MAX_MS = 30_000L;
+    /** Home's first frames, before the cover starts to go. */
+    private static final long HOME_DRAWN_MS = 900L;
     private static IntroView shown;
 
     private PowerOnIntro() {
@@ -60,11 +65,29 @@ final class PowerOnIntro {
     }
 
     /** Screen on (or the first bind after boot): run it, putting the cover up first if it is not there. */
-    static void play(AccessibilityService service) {
+    static void play(AccessibilityService service, boolean atBoot) {
         if (shown == null) arm(service);
-        if (shown != null) shown.start();
+        if (shown == null) return;
+        shown.hold = atBoot;
+        shown.start();
     }
 
+    /** At boot, still covering the stock home. */
+    static boolean holding() {
+        return shown != null && shown.hold;
+    }
+
+    /** Home is in front: the intro may end. */
+    static void homeUp() {
+        IntroView view = shown;
+        if (view != null && view.hold) view.handler.postDelayed(view::release, HOME_DRAWN_MS);
+    }
+
+    /** Takes away a cover put up at boot that nothing played, unless the screen is off and it waits for the next one. */
+    static void removeUnplayed() {
+        if (shown != null && shown.startedAt == 0
+                && shown.getContext().getSystemService(android.os.PowerManager.class).isInteractive()) remove();
+    }
     static void remove() {
         IntroView view = shown;
         shown = null;
@@ -101,6 +124,8 @@ final class PowerOnIntro {
         private String bitmapName = "";
         private long bitmapAt;
         private long startedAt;
+        private boolean hold;
+        private final Runnable release = this::release;
 
         IntroView(Context context) {
             super(context);
@@ -164,12 +189,25 @@ final class PowerOnIntro {
             Log.i(TAG, "playing");
             loadPicture();
             // Not tied to drawing: the cover goes even if no frame is ever drawn.
-            handler.postDelayed(end, LENGTH_MS + 200L);
+            if (hold) handler.postDelayed(release, HOLD_MAX_MS);
+            else handler.postDelayed(end, LENGTH_MS + 200L);
             invalidate();
         }
 
+        /** Ends a hold: the rest of the animation runs from where it stopped, or from where it is. */
+        private void release() {
+            if (!hold || shown != this) return;
+            hold = false;
+            handler.removeCallbacks(release);
+            long ms = SystemClock.uptimeMillis() - startedAt;
+            Log.i(TAG, "home up after " + ms);
+            startedAt += Math.max(0L, ms - HOLD_AT_MS);
+            handler.postDelayed(end, LENGTH_MS + 200L - Math.min(ms, HOLD_AT_MS));
+            invalidate();
+        }
         void stop() {
             handler.removeCallbacks(end);
+            handler.removeCallbacks(release);
         }
 
         /** A second way to start, should the screen-on broadcast come late or not at all. */
@@ -191,6 +229,8 @@ final class PowerOnIntro {
                 return;
             }
             long now = SystemClock.uptimeMillis(), ms = now - startedAt;
+            boolean still = hold && ms > HOLD_AT_MS;
+            if (still) ms = HOLD_AT_MS;
             float left = 1f - Math.max(0f, Math.min(1f, (ms - (LENGTH_MS - FADE_MS)) / (float) FADE_MS));
             int saved = left < 1f ? canvas.saveLayerAlpha(0, 0, w, h, Math.round(255 * left)) : canvas.save();
             canvas.drawColor(Color.BLACK);
@@ -205,7 +245,9 @@ final class PowerOnIntro {
             }
             greeting(canvas, w, h, ms);
             canvas.restoreToCount(saved);
-            if (ms < LENGTH_MS) postInvalidateOnAnimation();
+            // Held, only a picture decoded late still has to fade in: no need for 60 frames a second while the TV boots.
+            if (still) postInvalidateDelayed(120);
+            else if (ms < LENGTH_MS) postInvalidateOnAnimation();
         }
 
         /** On the left, the side the pictures leave free. */
